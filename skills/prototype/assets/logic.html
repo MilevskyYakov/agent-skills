@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Одно место — прототип логики</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#172d33;background:#f3f5f1;line-height:1.5}*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:40px 24px}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.08;letter-spacing:-.04em;margin:18px 0}h2{margin:0 0 16px;font-size:1.25rem}p{max-width:75ch}.eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;color:#3d625c}.muted{color:#475e62}.panel{padding:24px;background:white;border:1px solid #d6dfdb;border-radius:16px;margin:20px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}dl{margin:0}dt{font-size:.9rem;color:#475e62}dd{margin:8px 0 0;font-size:1.35rem;font-weight:650}button{font:inherit;background:#fff;color:#172d33;border:1px solid #839995;border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px}button:hover{background:#e9f0ed}button:disabled{opacity:.55;cursor:default}button:focus-visible,textarea:focus-visible{outline:3px solid #995110;outline-offset:3px}.primary,[aria-selected="true"]{background:#175c50;color:#fff;border-color:#175c50}.primary:hover,[aria-selected="true"]:hover{background:#10483e}.actions,[role="tablist"]{display:flex;flex-wrap:wrap;gap:10px}.notice{border-left:4px solid #175c50;padding:12px 16px;background:#e9f2ed}.steps{display:grid;gap:10px;padding-left:24px}.steps button{width:100%;text-align:left}textarea{display:block;width:100%;font:inherit;padding:12px;margin:12px 0;border:1px solid #839995;border-radius:8px;min-height:100px}footer{font-size:.9rem;color:#475e62}#event{min-height:3em}@media(max-width:600px){main{padding:24px 16px}.grid{grid-template-columns:1fr}.panel{padding:18px}dd{margin-top:2px}.actions button{flex:1 1 44%}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">Прототип · логика · только синтетические данные</div><h1>Одно место.<br>Кто следующий?</h1><p>Вопрос: получает ли первый ожидающий освободившееся место, и не создаёт ли повторная заявка дубликат?</p><p class="muted">Допущения: одно место, два участника, очередь по порядку заявки. Только память браузера; сервер, авторизация и конкурентные запросы не проверяются.</p></header>
+<section class="panel" aria-labelledby="state-title"><h2 id="state-title">Состояние записи</h2><div class="grid"><dl><dt>Место занимает</dt><dd id="holder">Никто</dd></dl><dl><dt>Очередь ожидания</dt><dd id="queue">Пуста</dd></dl><dl><dt>Свободных мест</dt><dd id="available">1</dd></dl></div><p id="event" class="notice" role="status" aria-live="polite"></p></section>
+<section class="panel"><h2>Свободное исследование</h2><p class="muted">Нажимайте в любом порядке. Свободное действие завершает ведение сценария, но сохраняет текущее состояние.</p><div class="actions"><button data-action="join" data-person="Анна">Записать Анну</button><button data-action="join" data-person="Борис">Записать Бориса</button><button data-action="cancel" data-person="Анна">Отменить Анну</button><button data-action="cancel" data-person="Борис">Отменить Бориса</button><button id="reset">Сбросить модель</button></div></section>
+<section class="panel"><h2>Готовые сценарии</h2><div role="tablist" aria-label="Сценарии"><button role="tab" id="tab-0" aria-controls="walkthrough" aria-selected="true" tabindex="0">Обычная запись</button><button role="tab" id="tab-1" aria-controls="walkthrough" aria-selected="false" tabindex="-1">Передача места</button><button role="tab" id="tab-2" aria-controls="walkthrough" aria-selected="false" tabindex="-1">Недопустимые действия</button></div><div role="tabpanel" id="walkthrough" aria-labelledby="tab-0"><p id="scenario-description"></p><p id="progress" role="status"></p><ol id="steps" class="steps"></ol><button id="restart">Начать сценарий заново</button></div></section>
+<section class="panel"><h2>Что выяснилось?</h2><label for="notes">Наблюдения — не принятое продуктовое решение</label><textarea id="notes" placeholder="Что оказалось неожиданным? Какие правила стоит изменить?"></textarea><p class="muted">Сброс модели не стирает заметки. Перед перезагрузкой сохраните их: автоматического хранения нет.</p><button id="export" class="primary">Скачать наблюдения</button></section>
+<footer>Исследовательский пример #537. Реальная интеграция не проверена. Код не переносится автоматически в production.</footer>
+</main>
+<script>
+// Pure model: no DOM, persistence or network. Queue capacity is deliberately one.
+function initialState(){return {holder:null,queue:[],message:'Модель сброшена. Место свободно.'};}
+function transition(state, action){
+  const next={holder:state.holder,queue:[...state.queue],message:''};
+  const person=action && action.person;
+  if(!['Анна','Борис'].includes(person)||!['join','cancel'].includes(action.type))return {...next,message:'Неизвестное действие: состояние не изменено.'};
+  if(action.type==='join'){
+    if(next.holder===person||next.queue.includes(person))next.message='Повторная заявка: '+person+' уже в записи. Дубликат не создан.';
+    else if(next.holder===null){next.holder=person;next.message=person+' занимает свободное место.';}
+    else {next.queue.push(person);next.message=person+' добавлен(а) в конец очереди.';}
+  }else if(next.holder===person){
+    next.holder=next.queue.shift()||null;
+    next.message='Запись отменена. '+(next.holder?next.holder+' получает место из очереди.':'Место свободно.');
+  }else if(next.queue.includes(person)){
+    next.queue=next.queue.filter(name=>name!==person);next.message=person+' удалён(а) из очереди.';
+  }else next.message='Нельзя отменить отсутствующую запись: '+person+'. Состояние не изменено.';
+  return next;
+}
+</script>
+<script>
+const scenarios=[
+ {description:'Анна записывается и отменяет заявку. После отмены место снова свободно.',steps:[['Записать Анну','join','Анна'],['Отменить Анну','cancel','Анна']]},
+ {description:'Анна занимает место, Борис ждёт. Отмена Анны должна передать место Борису.',steps:[['Записать Анну','join','Анна'],['Поставить Бориса в очередь','join','Борис'],['Отменить Анну: проверить передачу','cancel','Анна']]},
+ {description:'Сначала отменяем отсутствующую запись, затем отправляем повторную заявку. Ни одно действие не должно испортить данные.',steps:[['Отменить отсутствующую запись Бориса','cancel','Борис'],['Записать Анну','join','Анна'],['Повторить заявку Анны','join','Анна']]}
+];
+let state=initialState(),scenario=0,step=0,guided=true;
+const $=id=>document.getElementById(id);
+function render(){
+ $('holder').textContent=state.holder||'Никто';$('queue').textContent=state.queue.join(', ')||'Пуста';$('available').textContent=state.holder?'0':'1';$('event').textContent=state.message;
+ $('scenario-description').textContent=scenarios[scenario].description;
+ $('progress').textContent=guided?(step===scenarios[scenario].steps.length?'Сценарий пройден. Сравните результат с ожиданием.':'Следующий шаг: '+(step+1)):'Свободный режим. Для пошагового прохождения начните сценарий заново.';
+ $('walkthrough').setAttribute('aria-labelledby','tab-'+scenario);
+ document.querySelectorAll('[role="tab"]').forEach((tab,index)=>{tab.setAttribute('aria-selected',String(index===scenario));tab.tabIndex=index===scenario?0:-1;});
+ $('steps').replaceChildren();
+ scenarios[scenario].steps.forEach(([label,type,person],index)=>{
+   const item=document.createElement('li'),button=document.createElement('button');button.textContent=label;button.disabled=!guided||index!==step;button.dataset.step=String(index);
+   button.onclick=()=>{state=transition(state,{type,person});step++;render();const next=$('steps').querySelector('button:not(:disabled)');(next||$('restart')).focus();};
+   item.append(button);$('steps').append(item);
+ });
+}
+function start(index){scenario=index;step=0;guided=true;state=initialState();render();}
+document.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>{guided=false;state=transition(state,{type:button.dataset.action,person:button.dataset.person});render();});
+document.querySelectorAll('[role="tab"]').forEach((tab,index)=>{
+ tab.onclick=()=>start(index);
+ tab.onkeydown=event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?2:(index+(event.key==='ArrowRight'?1:2))%3;start(next);$('tab-'+next).focus();}};
+});
+$('restart').onclick=()=>start(scenario);$('reset').onclick=()=>{state=initialState();guided=false;render();};
+$('export').onclick=()=>{
+ const content='# Наблюдения: одно место\n\nВопрос: передача места и повторная заявка.\nМесто: '+(state.holder||'свободно')+'\nОчередь: '+(state.queue.join(', ')||'пуста')+'\n\n'+$('notes').value+'\n\nРешение пользователя: не зафиксировано.\nРеальная интеграция не проверена. Код не переносится автоматически.\n';
+ const url=URL.createObjectURL(new Blob([content],{type:'text/markdown;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='prototype-logic-observations.md';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+render();
+</script></body></html>

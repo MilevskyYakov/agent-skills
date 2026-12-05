@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$title · Архитектурный разбор</title>
+<style>
+:root { color-scheme: light; --ink:#202d35; --muted:#53626b; --accent:#145c4f; --paper:#f6f4ed; --line:#ccd2cb; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 system-ui,sans-serif; }
+main { max-width:1120px; margin:auto; padding:48px 28px 72px; }
+h1,h2,h3,h4,p { margin:0 0 16px; }
+h1 { font:clamp(2.2rem,5vw,4rem)/1.08 Georgia,serif; max-width:900px; }
+h2 { font:2rem/1.2 Georgia,serif; }
+h3 { font-size:1.1rem; } h4 { font-size:1.25rem; line-height:1.35; }
+a { color:var(--accent); text-underline-offset:4px; }
+a:focus-visible,summary:focus-visible { outline:3px solid #145c4f; outline-offset:5px; }
+.eyebrow { text-transform:uppercase; font-size:.76rem; font-weight:750; letter-spacing:.12em; color:var(--accent); }
+.hero { padding-bottom:32px; border-bottom:2px solid var(--ink); }
+.meta { color:var(--muted); font: .85rem/1.5 ui-monospace,monospace; overflow-wrap:anywhere; }
+.notice { margin:24px 0; padding:16px 20px; border-left:4px solid var(--accent); background:#e7eee8; }
+.overview { display:grid; grid-template-columns:1fr 1fr; gap:24px; padding:24px 0; }
+ul { padding-left:24px; margin:8px 0 16px; } li { margin:5px 0; overflow-wrap:anywhere; }
+article { margin:40px 0; padding:28px; border:1px solid var(--line); border-radius:14px; background:#fffefb; scroll-margin-top:24px; }
+.problem { max-width:900px; font-size:1.1rem; }
+.before { padding:20px; background:#f0ede7; border-radius:8px; }
+.flow { display:flex; gap:20px; list-style:none; padding:0; margin:14px 0; align-items:stretch; }
+.flow li { position:relative; flex:1; min-width:0; padding:12px; margin:0; border:1px solid #77858c; border-radius:5px; font-size:.85rem; background:#fff; }
+.flow li:not(:last-child)::after { content:'›'; position:absolute; right:-16px; top:calc(50% - 14px); color:var(--muted); font-size:22px; }
+.flows .flow + .flow { border-top:1px dashed var(--line); padding-top:18px; }
+.baseline { padding:20px 0; }
+.options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:24px; }
+.option { padding:20px; background:#edf3ef; border-top:4px solid var(--accent); border-radius:4px; }
+.option .flow { flex-direction:column; gap:18px; }
+.option .flow li:not(:last-child)::after { content:'↓'; left:calc(50% - 5px); right:auto; top:auto; bottom:-19px; width:10px; height:18px; line-height:18px; font-size:16px; }
+dt { font-size:.8rem; font-weight:750; text-transform:uppercase; color:var(--accent); margin-top:16px; }
+dd { margin:4px 0 0; font-size:.95rem; }
+details { border-top:1px solid var(--line); margin-top:24px; padding-top:18px; }
+summary { cursor:pointer; font-weight:650; margin-bottom:16px; }
+.recommendation { padding:28px; border:2px solid var(--accent); border-radius:12px; background:#e7eee8; }
+footer { margin-top:32px; color:var(--muted); font-size:.85rem; }
+@media(max-width:700px) { main { padding:28px 16px 48px; } article { padding:20px 16px; } .overview { grid-template-columns:1fr; gap:8px; } .flow { flex-direction:column; gap:18px; } .flow li:not(:last-child)::after { content:'↓'; left:calc(50% - 5px); right:auto; top:auto; bottom:-19px; width:10px; height:18px; line-height:18px; font-size:16px; } h2 { font-size:1.65rem; } }
+@media print { main { max-width:none; padding:0; } article { break-inside:avoid; } details { display:block; } }
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><p class="eyebrow">Архитектурный разбор · $count кандидатов</p><h1>$title</h1><p>$scope</p><p class="meta">Проверенная версия: $revision<br>Отчёт сформирован: $generated</p></header>
+<p class="notice"><strong>Только анализ.</strong> «После» — предложение, не реализованное изменение. Выбор варианта не разрешает рефакторинг, запись в проект или публикацию.</p>
+<nav aria-label="Кандидаты"><ul>$links</ul><a href="#recommendation">К рекомендации</a></nav>
+<div class="overview"><section><h2>Охват</h2><ul>$coverage</ul></section><section><h2>Решения и ограничения</h2><ul>$decisions</ul><h3>Пробелы</h3><ul>$gaps</ul></section></div>
+$cards
+<section id="recommendation" class="recommendation"><p class="eyebrow">Следующий шаг</p><h2>Рекомендация</h2><p>$recommendation</p><p>Какой кандидат или вариант разобрать подробнее? Обсуждение не запускает реализацию.</p></section>
+<footer>Локальный HTML без внешних ресурсов и исполняемых скриптов. Создание файла не доказывает визуальную приёмку; результаты осмотра фиксируются отдельно. Временное хранение не гарантирует сохранность между сессиями.</footer>
+</main>
+</body>
+</html>
